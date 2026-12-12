@@ -1,0 +1,72 @@
+; Engine configuration file.
+; Ruh Çağırma (Spirit Call) - Demo
+; Godot 4.7.2 ile hazırlanmıştır.
+
+config_version=5
+
+[application]
+
+config/name="The Summoning"
+config/name_localized={
+"en": "The Summoning",
+"es": "La Invocación",
+"id": "Pemanggilan Arwah",
+"in": "Pemanggilan Arwah",
+"pt": "Invocação",
+"pt_BR": "Invocação",
+"tr": "Ruh Çağırma"
+}
+config/description="Paranormal korku demosu - ruh çağırma tahtası ve fincan."
+config/version="0.3.0-demo"
+run/main_scene="res://scenes/boot/splash.tscn"
+config/quit_on_go_back=false
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+config/icon="res://icon.png"
+
+[audio]
+
+driver/mix_rate.mobile=44100
+
+[autoload]
+
+GameSettings="*res://scripts/autoload/game_settings.gd"
+Loc="*res://scripts/autoload/loc.gd"
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+SpiritMemory="*res://scripts/autoload/spirit_memory.gd"
+SceneRouter="*res://scripts/autoload/scene_router.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=540
+window/size/window_height_override=960
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+window/energy_saving/keep_screen_on=true
+
+[gui]
+
+common/drop_mouse_on_gui_input_disabled=true
+theme/custom_font="res://assets/fonts/Cormorant-SemiBold.ttf"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/fallback="en"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+lights_and_shadows/positional_shadow/atlas_size=2048
+lights_and_shadows/positional_shadow/atlas_size.mobile=1024

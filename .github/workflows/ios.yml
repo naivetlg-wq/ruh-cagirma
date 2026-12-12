@@ -1,0 +1,63 @@
+# iPhone (iOS) derlemesi - GitHub'ın ücretsiz Mac sunucusunda çalışır.
+# Sonuç: imzasız RuhCagirma.ipa -> Windows'ta Sideloadly ile kendi Apple ID'nizle iPhone'a yüklenir.
+name: iPhone derlemesi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot ve iOS şablonlarını indir
+        run: |
+          set -e
+          V=${GODOT_VERSION}
+          curl -L -o godot.zip "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_macos.universal.zip"
+          curl -L -o templates.tpz "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          TDIR="$HOME/Library/Application Support/Godot/export_templates/${V}.stable"
+          mkdir -p "$TDIR"
+          unzip -q templates.tpz -d tpl
+          cp -R tpl/templates/* "$TDIR/"
+          ls "$TDIR" | head
+
+      - name: Projeyi içe aktar ve Xcode projesi oluştur
+        run: |
+          set -e
+          GODOT="$PWD/Godot.app/Contents/MacOS/Godot"
+          "$GODOT" --headless --path . --import || true
+          mkdir -p build/ios
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/RuhCagirma.ipa
+          ls -la build/ios
+
+      - name: iPhone uygulamasını derle (imzasız)
+        run: |
+          set -e
+          cd build/ios
+          PROJ=$(ls -d *.xcodeproj | head -1)
+          SCHEME=$(xcodebuild -list -json -project "$PROJ" | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
+          echo "Proje: $PROJ  Şema: $SCHEME"
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" build | tail -30
+          APP=$(find dd/Build/Products -name "*.app" -maxdepth 3 | head -1)
+          echo "Uygulama: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry ../../RuhCagirma.ipa Payload
+          ls -la ../../RuhCagirma.ipa
+
+      - name: IPA dosyasını kaydet
+        uses: actions/upload-artifact@v4
+        with:
+          name: RuhCagirma-iPhone
+          path: RuhCagirma.ipa
+          retention-days: 30

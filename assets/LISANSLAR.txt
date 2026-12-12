@@ -1,0 +1,17 @@
+RUH ÇAĞIRMA / THE SUMMONING - kullanılan kaynaklar ve lisanslar
+
+Yazı tipleri
+- Cinzel (SIL Open Font License 1.1) - assets/fonts/OFL_Cinzel.txt
+- Cormorant Garamond (SIL Open Font License 1.1) - assets/fonts/OFL_Cormorant.txt
+
+Seslendirme
+- Ruh ve anlatıcı sesleri bu proje için Kokoro-82M nöral ses modeliyle (Apache License 2.0,
+  hexgrad/Kokoro-82M) çevrimdışı üretilmiş ve özel ses işleme ile karakterlendirilmiştir.
+  Model oyunun içinde yer almaz; sadece hazır .ogg dosyaları vardır.
+
+Müzik ve ses efektleri
+- Tüm müzik, ortam sesleri ve efektler bu proje için sıfırdan sentezlenmiştir (özgün).
+  Hiçbir filmden ses veya müzik kullanılmamıştır.
+
+Görseller
+- Tahta, masa, duvar dokuları, simge ve mağaza görselleri bu proje için üretilmiştir.
