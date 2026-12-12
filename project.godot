@@ -36,6 +36,7 @@ Loc="*res://scripts/autoload/loc.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 SpiritMemory="*res://scripts/autoload/spirit_memory.gd"
 SceneRouter="*res://scripts/autoload/scene_router.gd"
+LiveBridge="*res://scripts/autoload/live_bridge.gd"
 
 [display]
 

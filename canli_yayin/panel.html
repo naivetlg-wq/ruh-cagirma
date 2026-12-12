@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruh Çağırma – Canlı Yayın Paneli</title>
+<style>
+:root{--bg:#0d0b0c;--kart:#17131400;--k:#181315;--cizgi:#2e2427;--yazi:#eae2dc;--soluk:#9a8e88;--kizil:#c2382b;--altin:#d9a441;--yesil:#4caf6e;--mavi:#5b8fd6}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#1d1416 0,#0d0b0c 60%);color:var(--yazi);font:15px/1.45 "Segoe UI",system-ui,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--cizgi);flex-wrap:wrap;position:sticky;top:0;background:#0d0b0ccc;backdrop-filter:blur(6px);z-index:5}
+h1{font:600 20px Georgia,serif;letter-spacing:2px;margin:0;color:#f3e7da}
+h1 span{color:var(--kizil)}
+.durumlar{display:flex;gap:8px;flex-wrap:wrap}
+.hap{padding:5px 11px;border-radius:99px;background:#221a1c;border:1px solid var(--cizgi);font-size:13px;display:flex;gap:7px;align-items:center}
+.hap i{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}
+.hap.iyi i{background:var(--yesil);box-shadow:0 0 8px var(--yesil)}.hap.kotu i{background:var(--kizil);box-shadow:0 0 8px var(--kizil)}.hap.orta i{background:var(--altin)}
+nav{margin-left:auto;display:flex;gap:6px}
+nav button{background:none;border:1px solid var(--cizgi);color:var(--soluk);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.secili{color:var(--yazi);border-color:var(--altin)}
+main{padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--k);border:1px solid var(--cizgi);border-radius:12px;padding:14px 16px}
+section h2{font:600 13px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:var(--altin);margin:0 0 10px}
+.tam{grid-column:1/-1}
+button.b{background:#2a1f22;border:1px solid #45353a;color:var(--yazi);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+button.b:hover{border-color:var(--altin)}
+button.kirmizi{background:#5a1712;border-color:#8b2a20}
+button.altin{background:#4a3612;border-color:#8a6a24}
+input,select,textarea{background:#100c0d;border:1px solid #3a2e31;color:var(--yazi);border-radius:7px;padding:8px 10px;font:inherit;width:100%}
+textarea{resize:vertical;min-height:60px}
+label{display:block;font-size:13px;color:var(--soluk);margin:10px 0 4px}
+.satir{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.satir>*{flex:1}
+.satir>button{flex:0 0 auto}
+.konusan{font:italic 17px Georgia,serif;color:#f6e4cf;min-height:48px}
+.konusan b{font-style:normal;color:var(--altin)}
+ul.liste{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto}
+ul.liste li{padding:6px 2px;border-bottom:1px dashed #2a2124;font-size:14px;display:flex;gap:8px;align-items:center}
+.zaman{color:var(--soluk);font-size:12px;min-width:58px}
+.etiket{font-size:12px;padding:1px 7px;border-radius:5px;background:#2b2124;color:var(--soluk)}
+.etiket.olay{background:#3a1713;color:#f0a59a}
+.hata{color:#ff8a7a}.uyari{color:#e8c06a}.hediye{color:#f3d9b8}.konusma{color:#cfe0ff}
+.izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:5px 4px;border-bottom:1px solid #2a2124;text-align:left;font-size:14px}
+th{color:var(--soluk);font-weight:500;font-size:12px}
+.not{font-size:13px;color:var(--soluk);margin:6px 0}
+.not a{color:var(--altin)}
+.gizli{display:none!important}
+.kucuk{font-size:12px;color:var(--soluk)}
+</style>
+</head>
+<body>
+<header>
+  <h1>RUH <span>ÇAĞIRMA</span> · CANLI</h1>
+  <div class="durumlar">
+    <div class="hap" id="h_tf"><i></i><span>TikFinity</span></div>
+    <div class="hap" id="h_canli"><i></i><span>Yayın</span></div>
+    <div class="hap" id="h_oyun"><i></i><span>Oyun</span></div>
+    <div class="hap" id="h_ai"><i></i><span>Yapay zekâ</span></div>
+  </div>
+  <nav><button id="s_yayin" class="secili" onclick="sekme('yayin')">Yayın</button><button id="s_ayar" onclick="sekme('ayar')">Ayarlar ve hediyeler</button></nav>
+</header>
+
+<main id="p_yayin">
+  <section>
+    <h2>Şu an konuşuyor</h2>
+    <div class="konusan" id="konusan">—</div>
+    <div class="kucuk" id="hazirlanan"></div>
+    <label>Sıradaki konuşmalar</label>
+    <ul class="liste" id="kuyruk" style="max-height:140px"></ul>
+    <label>Kendi cümleni yapay zekâ sesiyle söylet</label>
+    <div class="satir"><input id="elle" placeholder="Örn: Bu gece kapıyı kim açacak?" onkeydown="if(event.key==='Enter')konus()"><button class="b" onclick="konus()">Söylet</button></div>
+    <div class="satir" style="margin-top:12px"><button class="b kirmizi" onclick="api('sustur',{})">⏹ Sustur ve kuyruğu temizle</button><span class="kucuk" id="korunma"></span></div>
+  </section>
+
+  <section>
+    <h2>Deneme: sahte hediye gönder</h2>
+    <p class="not">Yayın açmadan her şeyi buradan deneyebilirsin. Hafızaya kaydedilmez.</p>
+    <div class="izgara" id="hizli"></div>
+    <label>Özel deneme</label>
+    <div class="satir">
+      <input id="t_kul" placeholder="Kullanıcı adı" value="Ahmet">
+      <input id="t_hed" placeholder="Hediye adı" value="Rose">
+      <input id="t_adet" type="number" min="1" value="1" style="max-width:80px">
+      <input id="t_elmas" type="number" min="0" value="1" style="max-width:90px" title="Tek hediyenin elmas değeri">
+      <button class="b altin" onclick="testOzel()">Gönder</button>
+    </div>
+    <label>Sadece oyundaki olayı oynat (konuşmasız)</label>
+    <div class="izgara" id="olaybtn"></div>
+  </section>
+
+  <section>
+    <h2>Son hediyeler</h2>
+    <ul class="liste" id="hediyeler"></ul>
+    <p class="not">Bir hediyenin adını TikTok'tan geldiği gibi görmek için buraya bak. “Kural ekle” ile o hediyeye olay atayabilirsin.</p>
+  </section>
+
+  <section>
+    <h2>Olay günlüğü</h2>
+    <ul class="liste" id="gunluk"></ul>
+  </section>
+</main>
+
+<main id="p_ayar" class="gizli">
+  <section>
+    <h2>Bağlantılar</h2>
+    <label>TikTok kullanıcı adın</label>
+    <input id="a_tiktok_kullanici" placeholder="@kullaniciadin">
+    <p class="not">Hediyeleri TikFinity okur. TikFinity masaüstü programını aç, bu kullanıcı adıyla bağlan; bu panel TikFinity'yi kendiliğinden bulur.</p>
+    <label>TikFinity adresi</label>
+    <input id="a_tikfinity_adres">
+    <label>Gemini API anahtarı</label>
+    <input id="a_gemini_anahtar" placeholder="AIza..." autocomplete="off">
+    <p class="not">Ücretsiz anahtarı <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> adresinden alırsın. Anahtar yalnızca bu bilgisayarda saklanır. Anahtar yoksa hazır cümleler ve Microsoft Ahmet sesi kullanılır.</p>
+    <div class="satir">
+      <div><label>Metin modeli (boş = otomatik)</label><input id="a_metin_modeli"></div>
+      <div><label>Ses modeli (boş = otomatik)</label><input id="a_ses_modeli"></div>
+    </div>
+    <p class="kucuk" id="model_bilgi"></p>
+  </section>
+
+  <section>
+    <h2>Ses ve davranış</h2>
+    <label>Gemini sesi</label>
+    <div class="satir"><select id="a_ses"></select><button class="b" onclick="sesDene()">▶ Dene</button></div>
+    <audio id="oynat" controls style="width:100%;margin-top:8px;height:34px"></audio>
+    <label>Konuşma tarzı (sese verilen talimat)</label>
+    <textarea id="a_ses_stili"></textarea>
+    <div class="satir">
+      <div><label>Sessizlikte konuşma (saniye)</label><input id="a_sessizlik_saniye" type="number" min="5"></div>
+      <div><label>Kuyruk sınırı</label><input id="a_kuyruk_siniri" type="number" min="1"></div>
+    </div>
+    <label><input type="checkbox" id="a_bilinmeyen_hediye_elmasla" style="width:auto"> Tabloda olmayan hediyeler değerine göre olay başlatsın</label>
+    <label><input type="checkbox" id="a_takipcilere_tesekkur" style="width:auto"> Yeni takipçilere ismiyle hoş geldin desin</label>
+  </section>
+
+  <section class="tam">
+    <h2>Hediye → oyun olayı tablosu</h2>
+    <p class="not">“Hediye adı” TikTok'tan gelen ad olmalı (çoğu İngilizce gelir: Rose, Lion…). Bir satıra birden fazla ad yazmak için | kullan. Aynı hediye için farklı adet satırları olabilir; gelen adede uyan en büyük satır çalışır. Yanlış ad görürsen “Son hediyeler” listesindeki gerçek adı kullan.</p>
+    <table><thead><tr><th>Hediye adı</th><th style="width:90px">En az adet</th><th>Oyundaki olay</th><th style="width:60px"></th></tr></thead><tbody id="kurallar"></tbody></table>
+    <div class="satir" style="margin-top:10px"><button class="b" onclick="kuralEkle()">+ Satır ekle</button><span></span><button class="b altin" onclick="kaydet()">💾 Kaydet</button></div>
+    <p class="kucuk" id="kaydedildi"></p>
+  </section>
+
+  <section class="tam">
+    <h2>İzleyici hafızası</h2>
+    <p class="not" id="hafiza_bilgi"></p>
+    <button class="b kirmizi" onclick="if(confirm('Bütün izleyici hafızası silinsin mi?'))api('hafiza_sil',{})">Hafızayı sil</button>
+  </section>
+</main>
+
+<script>
+let OLAYLAR={}, AYAR={};
+const $=id=>document.getElementById(id);
+const kacis=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function sekme(s){for(const x of ['yayin','ayar']){$('p_'+x).classList.toggle('gizli',x!==s);$('s_'+x).classList.toggle('secili',x===s)}}
+async function api(yol,govde){const r=await fetch('/api/'+yol,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(govde)});return r.json()}
+function hap(id,durum,yazi){const h=$(id);h.className='hap '+durum;h.querySelector('span').textContent=yazi}
+function konus(){const m=$('elle').value.trim();if(!m)return;api('konus',{metin:m});$('elle').value=''}
+function testOzel(){api('test_hediye',{kullanici:$('t_kul').value,hediye:$('t_hed').value,adet:$('t_adet').value,elmas:$('t_elmas').value})}
+const HIZLI=[['Gül',"Rose",1,1],['5 Gül',"Rose",5,1],['10 Gül',"Rose",10,1],['Muska',"Muska",1,10],['Kalp',"Heart Me",1,1],['Elmas',"Diamond",1,99],['Aslan',"Lion",1,29999],['Balina',"Whale diving",1,2150],['Bilinmeyen (500💎)',"Mystery Box",1,500]];
+const ISIMLER=['Ahmet','Mehmet','Ayşe','Ali','Zeynep','Emre','Elif','Burak'];
+$('hizli').innerHTML=HIZLI.map((h,i)=>`<button class="b" onclick="hizli(${i})">${h[0]}</button>`).join('');
+function hizli(i){const h=HIZLI[i];api('test_hediye',{kullanici:ISIMLER[Math.floor(Math.random()*ISIMLER.length)],hediye:h[1],adet:h[2],elmas:h[3]})}
+
+async function ayarYukle(){
+  const r=await (await fetch('/api/ayarlar')).json();OLAYLAR=r.olaylar;AYAR=r.ayarlar;
+  for(const [k,v] of Object.entries(AYAR)){const el=$('a_'+k);if(!el)continue;if(el.type==='checkbox')el.checked=!!v;else if(k!=='ses')el.value=v}
+  $('a_ses').innerHTML=r.sesler.map(([s,t])=>`<option value="${s}">${s} – ${kacis(t)}</option>`).join('');$('a_ses').value=AYAR.ses;
+  $('olaybtn').innerHTML=Object.entries(OLAYLAR).map(([k,v])=>`<button class="b" onclick="api('olay',{olay:'${k}'})">${kacis(v)}</button>`).join('');
+  kurallariCiz(AYAR.kurallar);
+}
+function olaySecim(sec){return Object.entries(OLAYLAR).map(([k,v])=>`<option value="${k}" ${k===sec?'selected':''}>${kacis(v)}</option>`).join('')}
+function kurallariCiz(k){$('kurallar').innerHTML=k.map(r=>`<tr><td><input value="${kacis(r.hediye)}"></td><td><input type="number" min="1" value="${r.adet}"></td><td><select>${olaySecim(r.olay)}</select></td><td><button class="b" onclick="this.closest('tr').remove()">✕</button></td></tr>`).join('')}
+function kurallariOku(){return [...$('kurallar').querySelectorAll('tr')].map(tr=>{const i=tr.querySelectorAll('input,select');return {hediye:i[0].value.trim(),adet:+i[1].value||1,olay:i[2].value}}).filter(r=>r.hediye)}
+function kuralEkle(ad='',olay='mum_titret'){const k=kurallariOku();k.push({hediye:ad,adet:1,olay});kurallariCiz(k)}
+function hediyeyeKural(ad){sekme('ayar');kuralEkle(ad);$('kurallar').lastElementChild.querySelector('input').focus()}
+async function kaydet(){
+  const g={kurallar:kurallariOku()};
+  for(const k of Object.keys(AYAR)){const el=$('a_'+k);if(!el)continue;g[k]=el.type==='checkbox'?el.checked:el.value}
+  await api('ayarlar',g);$('kaydedildi').textContent='Kaydedildi ✓ '+new Date().toLocaleTimeString('tr-TR');ayarYukle();
+}
+async function sesDene(){
+  const b=event.target;b.disabled=true;b.textContent='Hazırlanıyor…';
+  try{const r=await api('ses_dene',{ses:$('a_ses').value});if(r.adres){$('oynat').src=r.adres;$('oynat').play()}else alert(r.hata)}finally{b.disabled=false;b.textContent='▶ Dene'}
+}
+
+async function yenile(){
+  let d;try{d=await (await fetch('/api/durum')).json()}catch(e){hap('h_oyun','kotu','Kontrol programı kapalı');return}
+  const tf=d.tikfinity;
+  hap('h_tf',tf.bagli?'iyi':'kotu',tf.bagli?'TikFinity bağlı':'TikFinity yok');
+  const canli=tf.bagli&&tf.son_olay_sn!==null&&tf.son_olay_sn<90;
+  hap('h_canli',canli?'iyi':(tf.bagli?'orta':''),canli?`Yayın aktif · ${tf.izleyici||0} izleyici`:(tf.bagli?'Yayından olay gelmiyor':'Yayın bilgisi yok'));
+  hap('h_oyun',d.oyun.bagli?'iyi':'kotu',d.oyun.bagli?'Oyun bağlı':'Oyun açık değil');
+  const g=d.gemini;hap('h_ai',g.durum==='Hazır'?'iyi':(g.durum.startsWith('Anahtar')?'orta':'kotu'),g.durum==='Hazır'?'Gemini hazır':(g.durum.startsWith('Anahtar')?'Yedek mod':'Gemini sorunu'));
+  $('model_bilgi').textContent=`Durum: ${g.durum}. Metin: ${g.metin_modeli||'-'} · Ses: ${g.ses_modeli||'-'} · Son ses: ${g.ses_kaynagi||'-'}`+(g.hata?` · Son hata: ${g.hata}`:'');
+  $('konusan').innerHTML=d.konusan?`<b>${kacis(d.konusan.ad||'Sunucu')}</b> · ${kacis(d.konusan.metin)}`:'—';
+  $('hazirlanan').textContent=d.hazirlanan?`Hazırlanıyor: ${d.hazirlanan.ad} (${d.hazirlanan.olay})`:'';
+  $('kuyruk').innerHTML=d.kuyruk.length?d.kuyruk.map(x=>`<li>${kacis(x.ad)} <span class="etiket olay">${kacis(x.olay)}</span>${x.adet?` ×${x.adet}`:''}</li>`).join(''):'<li class="kucuk">Boş</li>';
+  $('korunma').textContent=d.korunma_kalan?`🧿 Muska koruması: ${d.korunma_kalan} sn`:'';
+  $('hediyeler').innerHTML=d.son_hediyeler.map(h=>`<li><span class="zaman">${h.t}</span><span>${h.test?'🧪 ':''}<b>${kacis(h.ad)}</b> · ${h.adet}× ${kacis(h.hediye)} <span class="kucuk">${h.elmas}💎</span></span><span class="etiket ${h.olay?'olay':''}">${kacis(OLAYLAR[h.olay]||'olay yok')}${h.olay&&!h.kural?' (değere göre)':''}</span><span style="flex:1"></span>${h.kural?'':`<button class="b" style="padding:3px 8px;font-size:12px" onclick='hediyeyeKural(${JSON.stringify(h.hediye)})'>Kural ekle</button>`}</li>`).join('')||'<li class="kucuk">Henüz hediye yok</li>';
+  $('gunluk').innerHTML=d.gunluk.slice().reverse().map(x=>`<li class="${x.tur}"><span class="zaman">${x.t}</span>${kacis(x.metin)}</li>`).join('');
+  $('hafiza_bilgi').textContent=`Hafızada ${d.hafiza.kisi} izleyici var (bu yayında ${d.hafiza.bu_yayin}). Yalnızca kullanıcı adı, görünen ad ve gönderdikleri hediyeler saklanır.`;
+}
+ayarYukle();yenile();setInterval(yenile,1000);
+</script>
+</body>
+</html>

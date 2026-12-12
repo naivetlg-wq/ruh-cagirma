@@ -127,4 +127,9 @@ func _go_menu() -> void:
 	if _done:
 		return
 	_done = true
+	if LiveBridge.aktif:
+		# canlı yayın modu: menüyü atla, doğrudan odaya (Kara Ruh)
+		SceneRouter.selected_spirit = "kara"
+		SceneRouter.go(SceneRouter.SEANCE, 0.8, 1.0)
+		return
 	SceneRouter.go(SceneRouter.MENU, 0.8, 1.0)

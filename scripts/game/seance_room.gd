@@ -17,6 +17,8 @@ var cup: OuijaCup
 var hud: SeanceHUD
 var brain: SpiritBrain
 var director: ScareDirector
+## Canlı yayın modunda hediye olaylarını yöneten yönetmen (normal oyunda null).
+var live: LiveDirector
 var state: State = State.INTRO
 var answered := 0
 var questions_asked := 0
@@ -48,6 +50,9 @@ func _ready() -> void:
 	brain = SpiritBrain.new(SceneRouter.resolve_spirit())
 	Loc.changed.connect(_on_language_changed)
 	director = ScareDirector.new(self)
+	if LiveBridge.aktif:
+		live = LiveDirector.new(self)
+		add_child(live)
 
 	for c in builder.candles:
 		c.lit = false
@@ -102,6 +107,13 @@ func _intro() -> void:
 		c.relight()
 		await wait(0.45)
 	await wait(0.6)
+	if LiveBridge.aktif:
+		# canlı yayında kimse fincana dokunmaz: ruh kendiliğinden çağrılır
+		hud.set_hint("")
+		AudioManager.play_voice("call_who")
+		await wait(2.8)
+		_awaken()
+		return
 	hud.set_hint(Loc.t("hint_called") % brain.known_name() + "\n" + Loc.t("hint_touch"))
 	state = State.WAIT_TOUCH
 
@@ -168,6 +180,13 @@ func _on_language_changed() -> void:
 
 func _set_ready() -> void:
 	state = State.READY
+	if LiveBridge.aktif:
+		hud.mic.ready_to_ask = false
+		hud.set_hint("")
+		_idle_timer = minf(_idle_timer, randf_range(7.0, 14.0))
+		# tahtadaki yazı birkaç saniye sonra tamamen kaybolur (yayında ekran temiz kalsın)
+		create_tween().tween_property(hud.answer_label, "modulate:a", 0.0, 1.5).set_delay(3.0)
+		return
 	hud.mic.ready_to_ask = true
 	if answered >= MIN_ANSWERS_FOR_END and director.count() >= 3:
 		hud.set_hint(Loc.t("hint_bye"))

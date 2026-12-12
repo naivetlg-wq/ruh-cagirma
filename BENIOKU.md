@@ -20,6 +20,19 @@ Sonra:
 
 Hazır ayarlar: paket adı `com.ruhcagirma.demo`, dikey ekran, titreşim izni, arm64 + armv7, GL Compatibility (eski telefonlarda da çalışır).
 
+## TikTok Canlı Yayın Sistemi (canli-yayin dalı)
+Oyun, TikTok LIVE'da izleyicilerin hediyeleriyle yönetilen, yapay zekâ sunuculu bir yayına dönüştürülebilir.
+Telefon sürümü etkilenmez: canlı mod yalnız bilgisayarda `--canli` ile (ya da exe'nin yanında `canli_mod.txt` varken) açılır.
+
+Mimari: TikTok LIVE → TikFinity (masaüstü) → `canli_yayin/kontrol.py` (hediye analizi, Gemini cümle + Türkçe ses, konuşma kuyruğu, izleyici hafızası, yönetim paneli http://127.0.0.1:8765) → WebSocket `ws://127.0.0.1:8765/oyun` → Godot (`LiveBridge` autoload + `scripts/live/live_director.gd`) → TikTok LIVE Studio / OBS.
+
+- Hediye → olay eşleştirmesi panelden değişir; tabloda olmayan hediyeler değerine göre olay başlatır. Seri hediyeler seri bitince toplam sayılır.
+- Olaylar mevcut odanın efektleriyle oynar: mum titremesi, fısıltı, fincanın gönderenin adını yazması, kapı (ekran dışı: gıcırtı, soğuk ışık, çarpma), muska (altın ışık, 30 sn koruma), mumların sönmesi, cin (kızıl ışıkta gölge siluet), en büyük saldırı.
+- Yapay zekâ konuşurken müzik ve efektler kısılır; konuşmalar önem sırasıyla kuyruğa girer; yayın sessizleşince sunucu kendiliğinden konuşur.
+- Gemini yoksa / kota dolarsa hazır cümleler ve Microsoft Ahmet sesiyle devam eder.
+- Windows paketi GitHub Actions ile (`.github/workflows/canli_yayin.yml`) derlenir; kurulum: `canli_yayin/paket/KURULUM_REHBERI.txt`.
+- Geliştirici çalıştırma: `pip install -r canli_yayin/requirements.txt`, `python canli_yayin/kontrol.py`, Godot'da ana sahneyi `--canli` argümanıyla çalıştır.
+
 ## Sürüm 0.3.1 – Doğal Türkçe seslendirme
 - Bütün Türkçe konuşmalar (308 dosya) Türkçe'yi ana dili olarak konuşan Microsoft nöral sesleriyle yeniden üretildi: **tr-TR-AhmetNeural** (erkek) ve **tr-TR-EmelNeural** (kadın). İstanbul Türkçesi, Ç Ğ İ Ö Ş Ü doğru telaffuz, İngilizce aksan yok.
 - Kara Ruh: Ahmet, yavaş, kalınlaştırılmış, boğuk; Kayıp Ruh: Emel, hüzünlü, titrek, yankılı (varsayılan artık kadın sesi); Bilinmeyen: Emel'den fısıltı, kulak dibinde; Gizli Varlık: Ahmet, çok derin, katmanlı; Anlatıcı: Ahmet.

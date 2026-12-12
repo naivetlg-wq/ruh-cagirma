@@ -1,0 +1,99 @@
+RUH ÇAĞIRMA – TIKTOK CANLI YAYIN SİSTEMİ
+========================================
+
+Bu klasörde iki program var:
+  Oyun\RuhCagirma.exe              -> Ruh Çağırma oyunu (canlı yayın modunda açılır)
+  Kontrol\RuhCagirmaKontrol.exe    -> Hediyeleri okuyan, yapay zekâyla konuşan kontrol programı
+  BASLAT.bat                       -> İkisini birlikte açar. Her yayında sadece buna çift tıkla.
+
+
+1) İLK KURULUM (sadece bir kez)
+-------------------------------
+a) Bu ZIP'i bir klasöre çıkar (örnek: Masaüstü\RuhCagirma_Canli). ZIP'in içinden çalıştırma.
+
+b) TikFinity'yi kur:
+   https://tikfinity.zerody.one  ->  "Download Desktop App"
+   TikFinity'yi aç, TikTok kullanıcı adınla giriş yap.
+   (Hediyeleri TikTok'tan TikFinity okur, bizim program TikFinity'den alır.)
+
+c) Ücretsiz Gemini anahtarı al (yapay zekâ konuşması ve doğal ses için):
+   https://aistudio.google.com/apikey  ->  "Create API key"  ->  anahtarı kopyala.
+   Anahtar olmadan da çalışır: o zaman hazır korku cümleleri ve Microsoft Ahmet sesi kullanılır.
+
+d) BASLAT.bat'a çift tıkla.
+   Windows "Bilinmeyen yayıncı / Windows bilgisayarınızı korudu" derse:
+   "Ek bilgi" -> "Yine de çalıştır". (Programlar imzasız olduğu için bu uyarı çıkar.)
+
+e) Tarayıcıda YÖNETİM PANELİ açılır (http://127.0.0.1:8765).
+   "Ayarlar ve hediyeler" sekmesi -> Gemini anahtarını yapıştır -> en alttaki "Kaydet".
+   "▶ Dene" ile sesi dinle. Beğenmezsen başka ses seç (Algenib, Enceladus, Charon...).
+
+f) "Yayın" sekmesindeki deneme butonlarıyla (Gül, 5 Gül, Aslan, Balina...) oyunun
+   tepkisini ve konuşmayı yayına çıkmadan dene.
+
+
+2) HER YAYINDA
+--------------
+1. TikFinity'yi aç ve hesabına bağlı olduğundan emin ol.
+2. BASLAT.bat'a çift tıkla (oyun + kontrol programı açılır).
+3. TikTok LIVE Studio'yu (ya da OBS'i) aç, oyun penceresini yayına ekle (aşağıya bak).
+4. Yayını başlat. Paneldeki üst ışıklar yeşil olmalı:
+     TikFinity bağlı · Yayın aktif · Oyun bağlı · Gemini hazır
+5. Yayın bitince oyunu ve siyah "Kontrol" penceresini kapat.
+
+
+3) OYUNU YAYINA EKLEMEK
+-----------------------
+TikTok LIVE Studio (önerilen, TikTok'un kendi programı):
+  - Dikey (portrait) düzeni seç.
+  - "Kaynak ekle" -> "Oyun yakalama" ya da "Pencere yakalama" -> "Ruh Çağırma – CANLI" penceresini seç.
+  - Pencereyi ekranı dolduracak şekilde büyüt.
+  - Ses: oyunun sesi (yapay zekâ konuşması dahil) bu pencereden gelir. Mikrofonu kapatabilirsin.
+
+OBS Studio:
+  - Ayarlar -> Video -> Temel ve Çıkış çözünürlüğü: 1080x1920.
+  - Kaynak: "Pencere Yakalama" -> [RuhCagirma.exe] Ruh Çağırma – CANLI.
+  - Ses: "Uygulama Ses Yakalama" -> RuhCagirma.exe.
+  - OBS ile TikTok'a yayın için TikTok'un verdiği "yayın anahtarı" (stream key) gerekir;
+    bu her hesapta açık değildir. Yoksa TikTok LIVE Studio kullan.
+
+Not: Kontrol programı kendi başına ses çalmaz; bütün sesler oyundan çıkar.
+
+
+4) HEDİYE TABLOSU
+-----------------
+Panel -> "Ayarlar ve hediyeler" -> tablo. Her satır: hediye adı, en az adet, oyundaki olay.
+  - TikTok hediye adları genelde İngilizce gelir: Rose (gül), Lion (aslan), Whale diving (balina)...
+  - "Muska" ve "Elmas" adında bir TikTok hediyesi olmayabilir. Yayında gelen hediyeler
+    "Son hediyeler" listesinde TikTok'tan geldiği adıyla görünür; yanındaki "Kural ekle"
+    ile istediğin olaya bağla ve "Kaydet"e bas.
+  - Tabloda olmayan bir hediye gelirse değerine göre (küçükten büyüğe) olay seçilir.
+  - Seri gönderilen hediyeler (ör. 10 gül) seri bitince toplam adet olarak sayılır.
+
+Olaylar:
+  Mumlar titresin · Karanlıktan fısıltı · Ruh tahtası hareket etsin (fincan gönderenin adını yazar)
+  Kapı kendiliğinden açılsın · Muska/koruma (30 sn cin saldırılarını geri püskürtür)
+  Bütün mumlar sönsün · Cin ortaya çıksın · En büyük paranormal saldırı
+
+
+5) ÖNEMLİ UYARILAR
+------------------
+- TikTok'un hediyeleri okumak için resmî bir yolu yok. TikFinity gayriresmî bir araçtır;
+  çok yaygın kullanılsa da TikTok kurallarına tam uygun olduğu garanti edilemez.
+- TikTok, içinde kimsenin olmadığı, kendi kendine dönen yayınları "düşük kaliteli" sayıp
+  kesebiliyor. Yüzünün görünmesi gerekmez ama yayın boyunca bilgisayarın başında ol;
+  paneldeki "Kendi cümleni söylet" kutusuyla araya girebilirsin.
+- Yayında yapay zekâ sesinin söylediği her şeyden TikTok yayıncıyı sorumlu tutar.
+  Bir şey ters giderse panelde "⏹ Sustur ve kuyruğu temizle"ye bas.
+- İzleyici hafızası (kullanıcı adı + gönderdikleri hediyeler) sadece bu bilgisayarda,
+  Kontrol\veri klasöründe saklanır. Panelden tek tuşla silinir.
+
+
+6) SORUN GİDERME
+----------------
+"TikFinity yok"        -> TikFinity masaüstü programı açık mı? Hesabına bağlı mı?
+"Yayından olay gelmiyor" -> Yayın açık mı? TikFinity'de yayına bağlandığını gösteren yeşil ışık var mı?
+"Oyun açık değil"      -> Oyun penceresi kapanmış olabilir; BASLAT.bat'ı tekrar çalıştır.
+"Gemini sorunu"        -> Anahtar yanlış ya da günlük ücretsiz kota doldu. Sistem otomatik olarak
+                          yedek sese ve hazır cümlelere geçer, yayın durmaz.
+Panel açılmadı         -> Tarayıcıya elle yaz: http://127.0.0.1:8765

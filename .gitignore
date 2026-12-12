@@ -1,3 +1,8 @@
 .godot/
 build/
 *.tmp
+canli_yayin/veri/
+canli_yayin/dist/
+canli_yayin/build/
+canli_yayin/*.spec
+__pycache__/

@@ -1,0 +1,123 @@
+# TikTok canlı yayın paketi (Windows) – GitHub sunucularında derlenir.
+# Sonuç: RuhCagirma_Canli.zip  (Oyun\RuhCagirma.exe + Kontrol\RuhCagirmaKontrol.exe + BASLAT.bat + rehber)
+# Zip, "canli-yayin" adlı GitHub sürümüne (Releases) yüklenir; oradan tek tıkla indirilir.
+name: Canli yayin paketi (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [canli-yayin]
+
+permissions:
+  contents: write
+
+jobs:
+  oyun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot ve şablonları indir
+        run: |
+          set -e
+          V=${GODOT_VERSION}
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_linux.x86_64.zip"
+          curl -sSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          TDIR="$HOME/.local/share/godot/export_templates/${V}.stable"
+          mkdir -p "$TDIR"
+          unzip -q -j templates.tpz "templates/windows_*" "templates/version.txt" -d "$TDIR"
+          ls "$TDIR"
+
+      - name: Windows için dışa aktar
+        run: |
+          set -e
+          G="$PWD/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          "$G" --headless --path . --import || true
+          mkdir -p build/windows
+          "$G" --headless --path . --export-release "Windows Desktop" build/windows/RuhCagirma.exe
+          ls -la build/windows
+          test -s build/windows/RuhCagirma.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oyun
+          path: build/windows/
+          retention-days: 7
+
+  kontrol:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: canli_yayin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kontrol programını derle
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller --noconfirm --onefile --name RuhCagirmaKontrol --add-data "panel.html;." --collect-data edge_tts kontrol.py
+          Get-ChildItem dist
+
+      - name: Kısa çalışma testi
+        shell: pwsh
+        run: |
+          $env:RUH_VERI = "$env:RUNNER_TEMP\veri"
+          $p = Start-Process -FilePath "dist\RuhCagirmaKontrol.exe" -ArgumentList "--tarayici-acma" -PassThru
+          Start-Sleep -Seconds 8
+          $d = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/durum"
+          Write-Host ("Gemini: " + $d.gemini.durum)
+          $r = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -UseBasicParsing
+          if ($r.Content -notmatch "RUH") { throw "panel açılmadı" }
+          Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8765/api/test_hediye" -ContentType "application/json" -Body '{"kullanici":"Test","hediye":"Rose","adet":5,"elmas":1}'
+          Start-Sleep -Seconds 12
+          $d = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/durum"
+          $d.gunluk | ForEach-Object { Write-Host $_.metin }
+          Stop-Process -Id $p.Id -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kontrol
+          path: canli_yayin/dist/RuhCagirmaKontrol.exe
+          retention-days: 7
+
+  paket:
+    needs: [oyun, kontrol]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: gelen
+      - name: Paketi hazırla
+        run: |
+          set -e
+          P=RuhCagirma_Canli
+          mkdir -p $P/Oyun $P/Kontrol
+          cp gelen/oyun/RuhCagirma.exe $P/Oyun/
+          echo "Bu dosya oyunun canli yayin modunda acilmasini saglar. Silme." > $P/Oyun/canli_mod.txt
+          cp gelen/kontrol/RuhCagirmaKontrol.exe $P/Kontrol/
+          cp canli_yayin/paket/BASLAT.bat $P/
+          sed 's/$/\r/' canli_yayin/paket/KURULUM_REHBERI.txt > $P/KURULUM_REHBERI.txt
+          zip -qr RuhCagirma_Canli.zip $P
+          ls -la RuhCagirma_Canli.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuhCagirma_Canli
+          path: RuhCagirma_Canli.zip
+          retention-days: 30
+      - name: Sürüme (Releases) yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view canli-yayin >/dev/null 2>&1 || gh release create canli-yayin --prerelease --target "${GITHUB_SHA}" -t "Ruh Çağırma – TikTok Canlı Yayın Paketi" -n "Windows paketi: RuhCagirma_Canli.zip dosyasını indir, bir klasöre çıkar, KURULUM_REHBERI.txt dosyasını oku."
+          gh release upload canli-yayin RuhCagirma_Canli.zip --clobber
