@@ -40,16 +40,28 @@ jobs:
 
       - name: iPhone uygulamasını derle (imzasız)
         run: |
-          set -e
+          set -eo pipefail
           cd build/ios
+          ls -la
           PROJ=$(ls -d *.xcodeproj | head -1)
           SCHEME=$(xcodebuild -list -json -project "$PROJ" | python3 -c "import json,sys; print(json.load(sys.stdin)['project']['schemes'][0])")
-          echo "Proje: $PROJ  Şema: $SCHEME"
-          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+          echo "::notice::Proje=$PROJ Sema=$SCHEME"
+          set +e
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -destination "generic/platform=iOS" \
             -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM="" build | tail -30
-          APP=$(find dd/Build/Products -name "*.app" -maxdepth 3 | head -1)
-          echo "Uygulama: $APP"
+            DEVELOPMENT_TEAM="" build > xcb.log 2>&1
+          RC=$?
+          set -e
+          tail -40 xcb.log
+          if [ $RC -ne 0 ]; then
+            grep -E "error:|fatal" xcb.log | head -15 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          APP=$(find dd/Build/Products -name "*.app" -type d -maxdepth 3 | head -1)
+          echo "::notice::Uygulama=$APP"
+          ls -la "$APP" | head -30
+          if [ ! -f "$APP/Info.plist" ]; then echo "::error::Info.plist yok: $APP"; exit 1; fi
+          echo "::notice::$(ls "$APP" | tr '\n' ' ' | head -c 900)"
           mkdir -p Payload
           cp -R "$APP" Payload/
           zip -qry ../../RuhCagirma.ipa Payload
