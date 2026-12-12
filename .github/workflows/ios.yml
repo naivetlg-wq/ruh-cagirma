@@ -54,8 +54,7 @@ jobs:
           set -e
           tail -40 xcb.log
           if [ $RC -ne 0 ]; then
-            grep -E "error:|fatal|ld: |Undefined symbols|referenced from|_OBJC_CLASS|framework|library not found|symbol" xcb.log | grep -v "^ *cd " | head -40 | while read -r l; do echo "::error::$l"; done
-            ls -la *.xcframework 2>/dev/null | head; find . -maxdepth 2 -name "*.xcframework" | while read -r f; do echo "::warning::xcframework $f"; done
+            { grep -A14 "Undefined symbols" xcb.log; grep -E "^ld: |^error:|: error:|warning: Could not find|library not found|framework not found" xcb.log; } | grep -v "^/Applications" | cut -c1-250 | head -45 | while read -r l; do echo "::error::$l"; done
             exit 1
           fi
           APP=$(find dd/Build/Products -name "*.app" -type d -maxdepth 3 | head -1)
