@@ -19,6 +19,27 @@ var _banner: Control
 var _banner_ad: Label
 var _banner_alt: Label
 var _durum: Label
+var _ipucu: Label
+var _ipucu_sira := 0
+const IPUCLARI := [
+	"Ruha soru sor: yoruma yaz, sonuna ? koy",
+	"Hediyeler odayı uyandırır…",
+	"Kural: Ruh veda etmeden kimse ayrılmaz",
+	"Beğeniler mumları titretir",
+	"Kural: Ruhu kızdırma, ölümü sorma",
+]
+const RUH_SIRASI := ["kara", "kayip", "bilinmeyen"]
+
+var _bar_kutu: Control
+var _bar_dolu: ColorRect
+var _bar_yazi: Label
+var _cesur: Label
+var _bar_oran := 0.0
+var _dua_suruyor := false
+
+var _seans_t := 0.0
+var _seans_acildi := false
+var _kapaniyor := false
 var _t := 0.0
 
 
@@ -36,6 +57,7 @@ func _ready() -> void:
 	LiveBridge.mesaj_geldi.connect(_mesaj)
 	LiveBridge.baglanti_degisti.connect(func(_b: bool) -> void: _durum_yaz())
 	_durum_yaz()
+	LiveBridge.gonder({"tip": "hedef_iste"})
 
 
 # ======================= ARAYÜZ =======================
@@ -76,6 +98,51 @@ func _arayuz() -> void:
 	_banner_alt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_child(_banner_alt)
 
+	# ruhun öfke barı (hediyelerle dolar, dolunca en büyük saldırı)
+	_bar_kutu = Control.new()
+	_bar_kutu.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_bar_kutu.offset_left = 150
+	_bar_kutu.offset_right = -150
+	_bar_kutu.offset_top = 34
+	_bar_kutu.offset_bottom = 70
+	_bar_kutu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kok.add_child(_bar_kutu)
+	var zemin := ColorRect.new()
+	zemin.color = Color(0.08, 0.02, 0.02, 0.75)
+	zemin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	zemin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_kutu.add_child(zemin)
+	_bar_dolu = ColorRect.new()
+	_bar_dolu.color = Color(0.75, 0.08, 0.03, 0.95)
+	_bar_dolu.anchor_bottom = 1.0
+	_bar_dolu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_kutu.add_child(_bar_dolu)
+	_bar_yazi = UITheme.label("RUHUN ÖFKESİ", 28, Color(1.0, 0.88, 0.75), UITheme.FONT_TITLE)
+	_bar_yazi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bar_yazi.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bar_yazi.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 1))
+	_bar_yazi.add_theme_constant_override("shadow_outline_size", 8)
+	_bar_yazi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_kutu.add_child(_bar_yazi)
+	_cesur = UITheme.label("", 30, Color(1.0, 0.8, 0.45), UITheme.FONT_ITALIC)
+	_cesur.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_cesur.offset_top = 70
+	_cesur.offset_bottom = 104
+	_cesur.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 1))
+	_cesur.add_theme_constant_override("shadow_outline_size", 8)
+	_cesur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kok.add_child(_cesur)
+
+	_ipucu = UITheme.label(IPUCLARI[0], 38, Color(0.95, 0.78, 0.5), UITheme.FONT_ITALIC)
+	_ipucu.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	_ipucu.add_theme_constant_override("shadow_outline_size", 10)
+	_ipucu.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_ipucu.offset_top = -150
+	_ipucu.offset_bottom = -90
+	_ipucu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ipucu.modulate.a = 0.85
+	kok.add_child(_ipucu)
+
 	_durum = UITheme.label("", 30, Color(0.85, 0.3, 0.25), UITheme.FONT_BODY)
 	_durum.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_durum.offset_top = -80
@@ -110,10 +177,33 @@ func _mesaj(v: Dictionary) -> void:
 			_olay_ekle(v)
 		"konus":
 			_konus(v)
+		"soru":
+			# soru, oda olaylarıyla aynı sıraya girer: önce soru görünür, fincan cevabı yazar, sonra ruh konuşur
+			var e := v.duplicate()
+			e["olay"] = "soru_cevap"
+			_kuyruk.append(e)
+			_isle()
+		"hedef":
+			_hedef_guncelle(v)
 		"sustur":
 			_kuyruk.clear()
 			_ses.stop()
 			_konusma_bitti()
+
+
+func _hedef_guncelle(v: Dictionary) -> void:
+	var hedef := maxf(1.0, float(v.get("hedef", 1000)))
+	var deger := float(v.get("deger", 0))
+	var oran := clampf(deger / hedef, 0.0, 1.0)
+	_bar_yazi.text = "RUHUN ÖFKESİ  %d / %d" % [int(deger), int(hedef)]
+	create_tween().tween_method(func(x: float) -> void: _bar_dolu.anchor_right = x, _bar_oran, oran, 0.8)
+	_bar_oran = oran
+	var cesur := str(v.get("cesur", ""))
+	_cesur.text = ("Gecenin en cesuru: " + cesur) if cesur != "" else ""
+	if oran > 0.8:
+		var tw := create_tween()
+		tw.tween_property(_bar_dolu, "color", Color(1.0, 0.25, 0.1, 1.0), 0.2)
+		tw.tween_property(_bar_dolu, "color", Color(0.75, 0.08, 0.03, 0.95), 0.6)
 
 
 func _olay_ekle(v: Dictionary) -> void:
@@ -150,7 +240,7 @@ func _isle() -> void:
 
 
 # ======================= KONUŞMA =======================
-func _konus(v: Dictionary) -> void:
+func _konus(v: Dictionary) -> bool:
 	var yol := str(v.get("dosya", ""))
 	var akis: AudioStream = null
 	if FileAccess.file_exists(yol):
@@ -164,7 +254,7 @@ func _konus(v: Dictionary) -> void:
 	if akis == null:
 		LiveBridge.gonder({"tip": "hata", "metin": "ses dosyası açılamadı: " + yol})
 		LiveBridge.gonder({"tip": "konusma_bitti", "id": v.get("id", "")})
-		return
+		return false
 	if _ses.playing:
 		_ses.stop()
 		_konusma_bitti()
@@ -173,11 +263,23 @@ func _konus(v: Dictionary) -> void:
 	_ses.stream = akis
 	_ses.play()
 	_kis(true)
+	if bool(v.get("dua", false)):
+		_dua_suruyor = true
+		for c in room.builder.candles:
+			c.relight()
+			c.set_color_override(Color(1.5, 1.2, 0.6), 1.5)
+		room.set_fx(0.2, Color(0.35, 0.25, 0.05, 0.15), 1.5)
 	room.hud.show_say(str(v.get("metin", "")), maxf(_konusma_suresi - 1.0, 2.5))
+	return true
 
 
 func _konusma_bitti() -> void:
 	_kis(false)
+	if _dua_suruyor:
+		_dua_suruyor = false
+		for c in room.builder.candles:
+			c.set_color_override(Color(1, 1, 1), 3.0)
+		room.set_fx(0.0, Color(0, 0, 0, 0), 3.0)
 	if _konusma_id != "":
 		LiveBridge.gonder({"tip": "konusma_bitti", "id": _konusma_id})
 		_konusma_id = ""
@@ -198,11 +300,74 @@ func _kis(ac: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	var once := int(_t / 12.0)
 	_t += delta
+	_seans_kontrol(delta)
+	if int(_t / 12.0) != once:
+		_ipucu_sira = (_ipucu_sira + 1) % IPUCLARI.size()
+		var tw := create_tween()
+		tw.tween_property(_ipucu, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(func() -> void: _ipucu.text = IPUCLARI[_ipucu_sira])
+		tw.tween_property(_ipucu, "modulate:a", 0.85, 0.6)
 
 
 func korunuyor() -> bool:
 	return Time.get_ticks_msec() / 1000.0 < korunma_bitis
+
+
+# ======================= SEANS DÜZENİ =======================
+## Gerçek seanslardaki gibi: açılış (mumlar, "Aramızda kim var?", ruh EVET'e gider) -> sorular ve olaylar
+## -> süre dolunca ruha VEDA edilir, mumlar söner -> sıradaki ruh çağrılır.
+func _seans_kontrol(delta: float) -> void:
+	if _kapaniyor:
+		return
+	if not _seans_acildi:
+		if room.state == SeanceRoom.State.READY:
+			_seans_acildi = true
+			LiveBridge.gonder({"tip": "seans_basladi", "ruh": room.brain.id, "ad": room.brain.known_name()})
+			_banner_goster("SEANS BAŞLADI", "Çağrılan: " + room.brain.known_name())
+		return
+	_seans_t += delta
+	if _seans_t >= LiveBridge.seans_dakika * 60.0 and _kuyruk.is_empty() and not _calisiyor \
+			and room.state == SeanceRoom.State.READY and not _ses.playing:
+		_seans_kapat()
+
+
+func _seans_kapat() -> void:
+	_kapaniyor = true
+	room.state = SeanceRoom.State.BUSY
+	_banner_goster("SEANS SONA ERİYOR", room.brain.known_name() + " veda ediyor")
+	LiveBridge.gonder({"tip": "seans_bitti", "ruh": room.brain.id})
+	room.hud.clear_answer()
+	room.hud.show_question(Loc.t("goodbye_q"))
+	room.cup.spirit_glow = 0.8
+	room.cup.tremble = 0.3
+	await room.wait(1.5)
+	await room.spell(Loc.board()["veda"], 0.3)
+	room.cup.tremble = 0.0
+	# kapanış konuşması bitene kadar bekle
+	var bekle := 0.0
+	while bekle < 25.0 and (not _ses.playing) and bekle < 6.0:
+		await room.wait(0.2)
+		bekle += 0.2
+	while _ses.playing and bekle < 25.0:
+		await room.wait(0.2)
+		bekle += 0.2
+	AudioManager.play_sfx("distant_moan.ogg", -6.0)
+	for c in room.builder.candles:
+		AudioManager.play_sfx("candle_blowout.ogg", -4.0, randf_range(0.9, 1.1))
+		c.blow_out()
+		await room.wait(0.7)
+	room.set_fx(1.0, Color(0, 0, 0, 0), 1.0)
+	await room.wait(2.0)
+	SpiritMemory.add_completed_seance()
+	var sira: Array = RUH_SIRASI.duplicate()
+	if SpiritMemory.is_unlocked("gizli"):
+		sira.append("gizli")
+	var i := sira.find(room.brain.id)
+	SceneRouter.selected_spirit = sira[(i + 1) % sira.size()]
+	AudioManager.stop_all_loops(1.0)
+	SceneRouter.go(SceneRouter.SEANCE, 1.0, 1.5)
 
 
 # ======================= OLAYLAR =======================
@@ -227,6 +392,49 @@ func _oynat(olay: String, v: Dictionary) -> void:
 				await _muska_savunur()
 		"buyuk_saldiri":
 			await _buyuk_saldiri(koruma)
+		"soru_cevap":
+			await _soru_cevap(v)
+
+
+## İzleyici sorusu: soru ekranda belirir, fincan düşünür, cevabı tahtada heceler, ruh soranın adıyla konuşur.
+func _soru_cevap(v: Dictionary) -> void:
+	var ad := str(v.get("kullanici", ""))
+	var soru := str(v.get("soru", ""))
+	if soru.length() > 90:
+		soru = soru.substr(0, 88) + "…"
+	room.hud.clear_answer()
+	room.hud.show_question("%s: %s" % [ad, soru])
+	AudioManager.play_sfx(["pool/whisper_female_2.ogg", "pool/whisper_female_4.ogg"].pick_random(), -12.0)
+	room.cup.tremble = 0.35
+	room.create_tween().tween_property(room.cup, "spirit_glow", 0.55, 1.0)
+	for c in room.builder.candles:
+		c.gust(0.5)
+	await room.wait(1.6)
+	room.cup.tremble = 0.1
+	var yaz := str(v.get("yaz", "EVET"))
+	var b: Dictionary = Loc.board()
+	if yaz == "EVET":
+		yaz = b["evet"]
+	elif yaz == "HAYIR":
+		yaz = b["hayir"]
+	elif yaz == "SUS":
+		AudioManager.play_sfx(["cin_growl_1.ogg", "cin_growl_2.ogg"].pick_random(), -6.0)
+		room.shake(0.3, 0.6)
+	await room.spell(yaz, 0.5)
+	room.cup.tremble = 0.0
+	if yaz == b["evet"]:
+		AudioManager.play_sfx("knocks.ogg", -6.0)   # tek vuruş: evet
+	if _konus(v):
+		var bekle := 0.0
+		while _ses.playing and bekle < 30.0:
+			await room.wait(0.2)
+			bekle += 0.2
+	await room.cup.glide_to(room.rest_position(), 0.3)
+	room.cup.release_autopilot()
+	room.create_tween().tween_property(room.cup, "spirit_glow", 0.0, 1.5)
+	var tw := room.create_tween()
+	tw.tween_interval(1.5)
+	tw.tween_property(room.hud.question_label, "modulate:a", 0.0, 1.2)
 
 
 func _mum_titret() -> void:

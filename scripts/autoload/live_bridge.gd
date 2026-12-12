@@ -10,6 +10,8 @@ signal baglanti_degisti(bagli: bool)
 const ADRES := "ws://127.0.0.1:8765/oyun"
 
 var aktif := false
+## Bir seansın süresi (dakika); kontrol programından gelir.
+var seans_dakika := 15.0
 var bagli := false
 
 var _ws: WebSocketPeer
@@ -71,6 +73,8 @@ func _process(delta: float) -> void:
 		while _ws.get_available_packet_count() > 0:
 			var veri = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
 			if veri is Dictionary:
+				if veri.has("seans_dakika"):
+					seans_dakika = maxf(3.0, float(veri["seans_dakika"]))
 				mesaj_geldi.emit(veri)
 	elif st == WebSocketPeer.STATE_CLOSED:
 		if bagli:

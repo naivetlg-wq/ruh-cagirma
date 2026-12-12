@@ -36,6 +36,15 @@ def _sadelestir(s: str) -> str:
     return s
 
 
+def kaba_mi(metin: str) -> bool:
+    kelimeler = re.findall(r"[a-zçğıöşü]+", (metin or "").lower())
+    for w in kelimeler:
+        for k in _KABA:
+            if (len(k) <= 4 and w == k) or (len(k) > 4 and w.startswith(k)):
+                return True
+    return False
+
+
 def konusma_adi(takma_ad: str, kullanici_adi: str) -> str:
     """Seslendirmede okunacak isim: okunabilir takma ad, yoksa sadeleştirilmiş kullanıcı adı."""
     for aday in (takma_ad or "", kullanici_adi or ""):

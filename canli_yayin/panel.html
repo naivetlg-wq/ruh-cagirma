@@ -79,6 +79,7 @@ th{color:var(--soluk);font-weight:500;font-size:12px}
     <h2>Deneme: sahte hediye gönder</h2>
     <p class="not">Yayın açmadan her şeyi buradan deneyebilirsin. Hafızaya kaydedilmez.</p>
     <div class="izgara" id="hizli"></div>
+    <div class="satir"><span class="kucuk">Deneme hediyeleri öfke barını da doldurur. Yayına başlamadan barı sıfırla.</span><button class="b" onclick="api('ofke_sifirla',{})">🔥 Barı sıfırla</button></div>
     <label>Özel deneme</label>
     <div class="satir">
       <input id="t_kul" placeholder="Kullanıcı adı" value="Ahmet">
@@ -86,6 +87,12 @@ th{color:var(--soluk);font-weight:500;font-size:12px}
       <input id="t_adet" type="number" min="1" value="1" style="max-width:80px">
       <input id="t_elmas" type="number" min="0" value="1" style="max-width:90px" title="Tek hediyenin elmas değeri">
       <button class="b altin" onclick="testOzel()">Gönder</button>
+    </div>
+    <label>Deneme: izleyici sorusu</label>
+    <div class="satir">
+      <input id="s_kul" placeholder="Kullanıcı adı" value="Zeynep" style="max-width:140px">
+      <input id="s_soru" placeholder="Soru" value="Bu gece burada kaç ruh var?" onkeydown="if(event.key==='Enter')testSoru()">
+      <button class="b altin" onclick="testSoru()">Sor</button>
     </div>
     <label>Sadece oyundaki olayı oynat (konuşmasız)</label>
     <div class="izgara" id="olaybtn"></div>
@@ -95,6 +102,12 @@ th{color:var(--soluk);font-weight:500;font-size:12px}
     <h2>Son hediyeler</h2>
     <ul class="liste" id="hediyeler"></ul>
     <p class="not">Bir hediyenin adını TikTok'tan geldiği gibi görmek için buraya bak. “Kural ekle” ile o hediyeye olay atayabilirsin.</p>
+  </section>
+
+  <section>
+    <h2>İzleyici soruları</h2>
+    <p class="not">İzleyiciler yoruma soru yazar (sonuna ? koyarak ya da “ruh …” diye başlayarak). Ruh, fincanla cevabı tahtaya yazar ve soranın adıyla konuşur.</p>
+    <ul class="liste" id="sorular" style="max-height:200px"></ul>
   </section>
 
   <section>
@@ -134,6 +147,17 @@ th{color:var(--soluk);font-weight:500;font-size:12px}
     </div>
     <label><input type="checkbox" id="a_bilinmeyen_hediye_elmasla" style="width:auto"> Tabloda olmayan hediyeler değerine göre olay başlatsın</label>
     <label><input type="checkbox" id="a_takipcilere_tesekkur" style="width:auto"> Yeni takipçilere ismiyle hoş geldin desin</label>
+    <label><input type="checkbox" id="a_sorular_acik" style="width:auto"> İzleyiciler yorumdan ruha soru sorabilsin</label>
+    <div class="satir">
+      <div><label>Aynı kişi en sık kaç saniyede bir soru sorabilir</label><input id="a_soru_bekleme_saniye" type="number" min="5"></div>
+      <div><label>Kaç beğenide bir mumlar titresin (0 = kapalı)</label><input id="a_begeni_esigi" type="number" min="0"></div>
+    </div>
+    <div class="satir">
+      <div><label>Öfke barı kaç elmasta dolsun</label><input id="a_ofke_hedefi" type="number" min="10"></div>
+      <div><label><input type="checkbox" id="a_dua_acik" style="width:auto"> Ara ara kısa koruma duası okunsun</label></div>
+    </div>
+    <label>Bir seans kaç dakika sürsün (sonunda ruha veda edilir, yeni ruh çağrılır)</label>
+    <input id="a_seans_dakika" type="number" min="3">
   </section>
 
   <section class="tam">
@@ -159,6 +183,7 @@ function sekme(s){for(const x of ['yayin','ayar']){$('p_'+x).classList.toggle('g
 async function api(yol,govde){const r=await fetch('/api/'+yol,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(govde)});return r.json()}
 function hap(id,durum,yazi){const h=$(id);h.className='hap '+durum;h.querySelector('span').textContent=yazi}
 function konus(){const m=$('elle').value.trim();if(!m)return;api('konus',{metin:m});$('elle').value=''}
+function testSoru(){api('test_soru',{kullanici:$('s_kul').value,soru:$('s_soru').value}).then(r=>{if(r.sonuc!=='tamam')alert('Soru alınmadı: '+r.sonuc)})}
 function testOzel(){api('test_hediye',{kullanici:$('t_kul').value,hediye:$('t_hed').value,adet:$('t_adet').value,elmas:$('t_elmas').value})}
 const HIZLI=[['Gül',"Rose",1,1],['5 Gül',"Rose",5,1],['10 Gül',"Rose",10,1],['Muska',"Muska",1,10],['Kalp',"Heart Me",1,1],['Elmas',"Diamond",1,99],['Aslan',"Lion",1,29999],['Balina',"Whale diving",1,2150],['Bilinmeyen (500💎)',"Mystery Box",1,500]];
 const ISIMLER=['Ahmet','Mehmet','Ayşe','Ali','Zeynep','Emre','Elif','Burak'];
@@ -199,8 +224,9 @@ async function yenile(){
   $('konusan').innerHTML=d.konusan?`<b>${kacis(d.konusan.ad||'Sunucu')}</b> · ${kacis(d.konusan.metin)}`:'—';
   $('hazirlanan').textContent=d.hazirlanan?`Hazırlanıyor: ${d.hazirlanan.ad} (${d.hazirlanan.olay})`:'';
   $('kuyruk').innerHTML=d.kuyruk.length?d.kuyruk.map(x=>`<li>${kacis(x.ad)} <span class="etiket olay">${kacis(x.olay)}</span>${x.adet?` ×${x.adet}`:''}</li>`).join(''):'<li class="kucuk">Boş</li>';
-  $('korunma').textContent=d.korunma_kalan?`🧿 Muska koruması: ${d.korunma_kalan} sn`:'';
+  $('korunma').textContent=`🕯 Seanstaki ruh: ${d.ruh} · 🔥 Öfke: ${d.ofke.deger}/${d.ofke.hedef}`+(d.ofke.cesur?` · 👑 ${d.ofke.cesur}`:'')+(d.korunma_kalan?` · 🧿 Muska koruması: ${d.korunma_kalan} sn`:'');
   $('hediyeler').innerHTML=d.son_hediyeler.map(h=>`<li><span class="zaman">${h.t}</span><span>${h.test?'🧪 ':''}<b>${kacis(h.ad)}</b> · ${h.adet}× ${kacis(h.hediye)} <span class="kucuk">${h.elmas}💎</span></span><span class="etiket ${h.olay?'olay':''}">${kacis(OLAYLAR[h.olay]||'olay yok')}${h.olay&&!h.kural?' (değere göre)':''}</span><span style="flex:1"></span>${h.kural?'':`<button class="b" style="padding:3px 8px;font-size:12px" onclick='hediyeyeKural(${JSON.stringify(h.hediye)})'>Kural ekle</button>`}</li>`).join('')||'<li class="kucuk">Henüz hediye yok</li>';
+  $('sorular').innerHTML=(d.son_sorular||[]).map(q=>`<li><span class="zaman">${q.t}</span>${q.test?'🧪 ':''}<b>${kacis(q.ad)}</b>: ${kacis(q.soru)}</li>`).join('')||'<li class="kucuk">Henüz soru yok</li>';
   $('gunluk').innerHTML=d.gunluk.slice().reverse().map(x=>`<li class="${x.tur}"><span class="zaman">${x.t}</span>${kacis(x.metin)}</li>`).join('');
   $('hafiza_bilgi').textContent=`Hafızada ${d.hafiza.kisi} izleyici var (bu yayında ${d.hafiza.bu_yayin}). Yalnızca kullanıcı adı, görünen ad ve gönderdikleri hediyeler saklanır.`;
 }

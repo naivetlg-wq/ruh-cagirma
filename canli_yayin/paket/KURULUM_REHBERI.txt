@@ -76,6 +76,19 @@ Olaylar:
   Bütün mumlar sönsün · Cin ortaya çıksın · En büyük paranormal saldırı
 
 
+4b) İZLEYİCİYİ İŞİN İÇİNE KATAN ÖZELLİKLER
+-----------------------------------------
+- Soru: izleyici yoruma soru yazar (sonuna ? koyar ya da "ruh ..." diye başlar). Fincan cevabı
+  tahtada yazar (EVET / HAYIR / tek kelime), ruh soranın adıyla konuşur. Aynı kişi dakikada bir soru sorabilir.
+  Ölüm, hastalık, kişisel bilgi gibi sorulara ruh cevap vermez ("SUS").
+- Seans düzeni: her seans açılış ritüeliyle başlar, belirlenen süre (varsayılan 15 dk) sonunda ruha VEDA edilir,
+  mumlar söner ve sıradaki ruh çağrılır (Kara Ruh -> Kayıp Ruh -> Bilinmeyen).
+- Ruhun öfke barı: ekranın üstünde; hediyelerle dolar, dolunca en büyük saldırı başlar. Yayına başlamadan
+  paneldeki "Barı sıfırla" ile sıfırla (deneme hediyeleri de barı doldurur).
+- Gecenin en cesuru: en çok hediye gönderenin adı ekranda yazar.
+- Beğeniler: her 200 beğenide mumlar titrer.
+- Kısa Türkçe koruma duası: muska gelince, seans kapanırken, yasak sorulardan ve büyük saldırılardan sonra ara ara okunur.
+
 5) ÖNEMLİ UYARILAR
 ------------------
 - TikTok'un hediyeleri okumak için resmî bir yolu yok. TikFinity gayriresmî bir araçtır;

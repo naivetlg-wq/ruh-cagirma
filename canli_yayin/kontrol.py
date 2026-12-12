@@ -61,6 +61,13 @@ class Kontrol:
         self.son_cumleler = collections.deque(maxlen=8)
         self.son_aktivite = simdi()
         self.korunma_bitis = 0.0
+        self.son_soru = {}            # kullanıcı -> son sorusunun zamanı
+        self.son_sorular = collections.deque(maxlen=30)
+        self._begeni_son = 0
+        self.ruh = "kara"
+        self.ofke = 0
+        self.son_dua = 0.0
+        self.cesurlar = {}          # bu yayında ad -> elmas
 
         self.gunluk = collections.deque(maxlen=120)
         self.son_hediyeler = collections.deque(maxlen=40)
@@ -144,9 +151,78 @@ class Kontrol:
         await self.oyuna({"tip": "olay", "olay": olay, "kullanici": ad, "hediye": tr_hediye, "adet": adet,
                           "korunuyor": korunuyor})
         onem = A.OLAYLAR[olay][1]
+        await self._ofke_ekle(ad, max(toplam, adet), test)
+        if olay == "muska":
+            self.dua_ekle(zorla=True)
+        elif olay in ("cin_gorunur", "buyuk_saldiri") and random.random() < 0.5:
+            self.dua_ekle()
         self._kuyruga({"tur": "hediye", "oncelik": onem * 100000 + toplam, "kimlik": kimlik, "ad": ad,
                        "hediye": tr_hediye, "adet": adet, "olay": olay, "gecmis": gecmis, "korunuyor": korunuyor,
                        "test": test})
+
+    # ---------------- öfke barı, gecenin en cesuru, dua ----------------
+    def ofke_durumu(self) -> dict:
+        en = max(self.cesurlar.items(), key=lambda x: x[1])[0] if self.cesurlar else ""
+        return {"tip": "hedef", "deger": self.ofke, "hedef": int(self.ay.get("ofke_hedefi", 1000)), "cesur": en}
+
+    async def _ofke_ekle(self, ad: str, elmas: int, test: bool):
+        if not test:
+            self.cesurlar[ad] = self.cesurlar.get(ad, 0) + elmas
+        self.ofke += elmas
+        hedef = int(self.ay.get("ofke_hedefi", 1000))
+        if self.ofke >= hedef:
+            self.ofke = 0
+            self.yaz("🔥 Öfke barı doldu! En büyük saldırı başlıyor", "hediye")
+            await self.oyuna({"tip": "olay", "olay": "buyuk_saldiri", "kullanici": "RUHUN ÖFKESİ", "hediye": "bar doldu",
+                              "adet": 0, "korunuyor": False})
+            self._kuyruga({"tur": "ofke", "oncelik": 10 ** 7, "ad": "Öfke"})
+            self.dua_ekle()
+        await self.oyuna(self.ofke_durumu())
+
+    def dua_ekle(self, zorla: bool = False):
+        if not self.ay.get("dua_acik", True):
+            return
+        gecen = simdi() - self.son_dua
+        if gecen < 60 or (not zorla and gecen < 180):
+            return
+        if any(x["tur"] == "dua" for x in self.kuyruk):
+            return
+        self.son_dua = simdi()
+        self._kuyruga({"tur": "dua", "oncelik": 5 * 10 ** 6, "ad": "Dua"})
+
+    # ---------------- izleyici soruları ----------------
+    @staticmethod
+    def soru_mu(yorum: str) -> bool:
+        y = yorum.strip()
+        if len(y) < 6 or len(y) > 160:
+            return False
+        kucuk = y.lower()
+        return "?" in y or kucuk.startswith(("soru", "ruh ", "ruh,", "ruha", "ey ruh"))
+
+    def soru_isle(self, d: dict, test: bool = False) -> str:
+        kimlik = str(d.get("uniqueId") or d.get("userId") or "bilinmeyen")
+        ad = H.konusma_adi(d.get("nickname", ""), kimlik)
+        soru = " ".join(str(d.get("comment", "")).split())[:120]
+        if not self.ay.get("sorular_acik", True):
+            return "sorular kapalı"
+        bekle = float(self.ay.get("soru_bekleme_saniye", 60))
+        if not test and simdi() - self.son_soru.get(kimlik, 0) < bekle:
+            return "aynı kişi çok sık soruyor"
+        if H.kaba_mi(soru):
+            self.yaz(f"❔ {ad}: (uygunsuz soru atlandı)", "uyari")
+            return "uygunsuz"
+        bekleyen = sum(1 for x in self.kuyruk if x["tur"] == "soru")
+        if bekleyen >= 4:
+            return "soru kuyruğu dolu"
+        self.son_soru[kimlik] = simdi()
+        gecmis = self.hafiza.ozet(kimlik)
+        hediyeli = bool(gecmis.get("bu_yayinda"))
+        self.son_sorular.appendleft({"t": time.strftime("%H:%M:%S"), "ad": ad, "soru": soru, "test": test})
+        self.yaz(f"{'[TEST] ' if test else ''}❔ {ad}: {soru}", "hediye")
+        self.son_aktivite = simdi()
+        self._kuyruga({"tur": "soru", "oncelik": 150000 + (150000 if hediyeli else 0), "kimlik": kimlik, "ad": ad,
+                       "soru": soru, "gecmis": gecmis, "olay": "soru", "adet": 0, "test": test})
+        return "tamam"
 
     def _kuyruga(self, is_: dict):
         is_["no"] = next(self._sayac)
@@ -171,6 +247,33 @@ class Kontrol:
             return is_["metin"]
         anahtar = self.ay.get("gemini_anahtar", "")
         son = list(self.son_cumleler)
+        if is_["tur"] == "dua":
+            return self.yedek.dua()
+        if is_["tur"] == "ofke":
+            return self.yedek.ofke()
+        if is_["tur"] in ("seans_ac", "seans_kapa"):
+            if anahtar and self.metin_modeli:
+                try:
+                    return await Z.gemini_yaz(self.oturum, anahtar, self.metin_modeli,
+                                              Z.istem_seans(is_["tur"], self.ruh, son, self.tf["izleyici"]), self.ruh)
+                except Exception as e:
+                    self.gemini_hata = f"Seans: {e}"
+            return self.yedek.seans(is_["tur"], self.ruh)
+        if is_["tur"] == "soru":
+            if anahtar and self.metin_modeli:
+                try:
+                    is_["yaz"], soz = await Z.gemini_soru(self.oturum, anahtar, self.metin_modeli,
+                                                         Z.istem_soru(is_["ad"], is_["soru"], is_["gecmis"], son), self.ruh)
+                    if is_["yaz"] == "SUS":
+                        self.dua_ekle()
+                    return soz
+                except Exception as e:
+                    self.gemini_hata = f"Soru: {e}"
+                    self.yaz(f"Gemini soruyu cevaplayamadı, hazır cevap kullanılıyor ({e})", "uyari")
+            is_["yaz"], soz = self.yedek.soru(is_["ad"], is_["soru"])
+            if is_["yaz"] == "SUS":
+                self.dua_ekle()
+            return soz
         if anahtar and self.metin_modeli:
             try:
                 if is_["tur"] == "hediye":
@@ -179,8 +282,10 @@ class Kontrol:
                     istem = Z.istem_takip(is_["ad"], son)
                 else:
                     ornek = [f'{r["hediye"].split("|")[0]}: {A.OLAYLAR[r["olay"]][0]}' for r in self.ay["kurallar"][:8]]
-                    istem = Z.istem_sessizlik(son, self.tf["izleyici"], random.sample(ornek, min(2, len(ornek))))
-                return await Z.gemini_yaz(self.oturum, anahtar, self.metin_modeli, istem)
+                    hedef = int(self.ay.get("ofke_hedefi", 1000))
+                    ofke = f"Ekranın üstündeki 'ruhun öfkesi' barı %{int(100 * self.ofke / max(hedef, 1))} dolu; dolunca en büyük saldırı başlar."
+                    istem = Z.istem_sessizlik(son, self.tf["izleyici"], random.sample(ornek, min(2, len(ornek))), ofke)
+                return await Z.gemini_yaz(self.oturum, anahtar, self.metin_modeli, istem, self.ruh)
             except Exception as e:
                 self.gemini_hata = f"Metin: {e}"
                 self.yaz(f"Gemini cümle kuramadı, hazır cümle kullanılıyor ({e})", "uyari")
@@ -206,7 +311,10 @@ class Kontrol:
                 self.son_cumleler.append(metin)
                 if is_["tur"] == "hediye" and not is_.get("test"):
                     self.hafiza.soz_ekle(is_["kimlik"], metin)
-                yol, sure = await self.ses.uret(self.oturum, self.ay, self.ses_modeli, metin)
+                ay = self.ay
+                if is_["tur"] == "dua":
+                    ay = dict(self.ay, ses_stili=Z.DUA_STILI)
+                yol, sure = await self.ses.uret(self.oturum, ay, self.ses_modeli, metin)
                 is_["metin"], is_["dosya"], is_["sure"] = metin, yol, sure
             except Exception as e:
                 self.yaz(f"Konuşma hazırlanamadı: {e}", "hata")
@@ -230,10 +338,17 @@ class Kontrol:
                 kimlik = f"k{is_['no']}"
                 olay = asyncio.Event()
                 self._bitti[kimlik] = olay
-                await self.oyuna({"tip": "konus", "id": kimlik, "dosya": os.path.abspath(is_["dosya"]),
-                                  "metin": is_["metin"], "kullanici": is_.get("ad", ""), "onem": is_["oncelik"]})
+                mesaj = {"tip": "konus", "id": kimlik, "dosya": os.path.abspath(is_["dosya"]),
+                         "metin": is_["metin"], "kullanici": is_.get("ad", ""), "onem": is_["oncelik"]}
+                ek = 10.0
+                if is_["tur"] == "dua":
+                    mesaj["dua"] = True
+                if is_["tur"] == "soru":
+                    mesaj.update(tip="soru", soru=is_["soru"], yaz=is_.get("yaz", "EVET"))
+                    ek = 70.0   # oyun önce soruyu gösterip cevabı tahtada heceler
+                await self.oyuna(mesaj)
                 try:
-                    await asyncio.wait_for(olay.wait(), timeout=(is_["sure"] or 20.0) + 10.0)
+                    await asyncio.wait_for(olay.wait(), timeout=(is_["sure"] or 20.0) + ek)
                 except asyncio.TimeoutError:
                     pass
                 self._bitti.pop(kimlik, None)
@@ -264,7 +379,7 @@ class Kontrol:
         while True:
             adres = self.ay.get("tikfinity_adres") or A.VARSAYILAN["tikfinity_adres"]
             try:
-                async with self.oturum.ws_connect(adres, heartbeat=20, timeout=aiohttp.ClientWSTimeout(ws_close=5)) as ws:
+                async with self.oturum.ws_connect(adres, timeout=aiohttp.ClientWSTimeout(ws_close=5)) as ws:
                     self.tf.update(bagli=True, hata="")
                     self.yaz(f"TikFinity'ye bağlanıldı ({adres})")
                     bekle = 2.0
@@ -297,9 +412,19 @@ class Kontrol:
             except (TypeError, ValueError):
                 pass
         elif olay == "like":
-            self.tf["begeni"] = int(d.get("totalLikeCount") or self.tf["begeni"])
+            try:
+                self.tf["begeni"] = int(d.get("totalLikeCount") or 0) or self.tf["begeni"] + int(d.get("likeCount") or 1)
+            except (TypeError, ValueError):
+                pass
+            esik = int(self.ay.get("begeni_esigi", 200))
+            if esik > 0 and self.tf["begeni"] - self._begeni_son >= esik:
+                self._begeni_son = self.tf["begeni"]
+                await self.oyuna({"tip": "olay", "olay": random.choice(["mum_titret", "fisilti"]), "kullanici": "",
+                                  "hediye": "", "adet": 0, "korunuyor": False})
         elif olay == "chat":
             self.tf["yorum"] += 1
+            if self.soru_mu(str(d.get("comment", ""))):
+                self.soru_isle(d)
         elif olay == "follow" and self.ay.get("takipcilere_tesekkur") and len(self.kuyruk) < 2:
             ad = H.konusma_adi(d.get("nickname", ""), d.get("uniqueId", ""))
             self.yaz(f"➕ {ad} takip etti")
@@ -311,7 +436,8 @@ class Kontrol:
         await ws.prepare(istek)
         self.oyunlar.add(ws)
         self.yaz("🎮 Oyun bağlandı")
-        await ws.send_str(json.dumps({"tip": "merhaba"}))
+        await ws.send_str(json.dumps({"tip": "merhaba", "seans_dakika": self.ay.get("seans_dakika", 15)}))
+        await ws.send_str(json.dumps(self.ofke_durumu(), ensure_ascii=False))
         try:
             async for msg in ws:
                 if msg.type != aiohttp.WSMsgType.TEXT:
@@ -324,6 +450,18 @@ class Kontrol:
                     ev = self._bitti.get(j.get("id"))
                     if ev:
                         ev.set()
+                elif j.get("tip") == "hedef_iste":
+                    await ws.send_str(json.dumps(self.ofke_durumu(), ensure_ascii=False))
+                elif j.get("tip") == "seans_basladi":
+                    self.ruh = str(j.get("ruh") or "kara")
+                    self.yaz(f"🕯 Seans başladı: {Z.ruh_bilgi(self.ruh)[0]}")
+                    self.son_aktivite = simdi()
+                    self._kuyruga({"tur": "seans_ac", "oncelik": 10 ** 8, "ad": "Seans"})
+                elif j.get("tip") == "seans_bitti":
+                    self.yaz(f"🕯 Seans kapanıyor: {Z.ruh_bilgi(self.ruh)[0]} veda ediyor")
+                    self.kuyruk = [x for x in self.kuyruk if x["tur"] not in ("sessizlik",)]
+                    self._kuyruga({"tur": "seans_kapa", "oncelik": 10 ** 8 + 1, "ad": "Seans"})
+                    self.dua_ekle(zorla=True)
                 elif j.get("tip") == "hata":
                     self.yaz(f"Oyun: {j.get('metin')}", "hata")
         finally:
@@ -339,7 +477,8 @@ class Kontrol:
     async def api_durum(self, istek):
         son = self.tf["son_olay"]
         def ozet(x):
-            return {"ad": x.get("ad") or "(sessizlik)", "olay": A.OLAYLAR.get(x.get("olay"), (x["tur"],))[0], "adet": x.get("adet", 0)}
+            etiket = "Soru: " + x.get("soru", "")[:40] if x["tur"] == "soru" else A.OLAYLAR.get(x.get("olay"), (x["tur"],))[0]
+            return {"ad": x.get("ad") or "(sessizlik)", "olay": etiket, "adet": x.get("adet", 0)}
         return web.json_response({
             "tikfinity": {**self.tf, "son_olay_sn": round(simdi() - son) if son else None},
             "oyun": {"bagli": bool(self.oyunlar)},
@@ -351,9 +490,12 @@ class Kontrol:
             "suren_seriler": self.seri.suren(),
             "gunluk": list(self.gunluk)[-60:],
             "son_hediyeler": list(self.son_hediyeler),
+            "son_sorular": list(self.son_sorular),
             "katalog": sorted(self.katalog.values(), key=lambda x: x["elmas"]),
             "hafiza": self.hafiza.istatistik(),
             "korunma_kalan": max(0, round(self.korunma_bitis - simdi())),
+            "ruh": Z.ruh_bilgi(self.ruh)[0],
+            "ofke": self.ofke_durumu(),
         })
 
     async def api_ayarlar_al(self, istek):
@@ -370,6 +512,7 @@ class Kontrol:
         self.ay = A.temizle(gelen, self.ay)
         A.yaz(self.ay)
         self.yaz("Ayarlar kaydedildi")
+        await self.oyuna({"tip": "ayar", "seans_dakika": self.ay.get("seans_dakika", 15)})
         if any(self.ay.get(k) != eski.get(k) for k in ("gemini_anahtar", "metin_modeli", "ses_modeli")):
             await self.gemini_hazirla()
         return web.json_response({"tamam": True})
@@ -385,6 +528,12 @@ class Kontrol:
              "giftName": g.get("hediye") or "Rose", "diamondCount": elmas, "repeatEnd": True}
         await self.hediye_isle(d, adet, test=True)
         return web.json_response({"tamam": True})
+
+    async def api_test_soru(self, istek):
+        g = await istek.json()
+        ad = g.get("kullanici") or "Test"
+        sonuc = self.soru_isle({"uniqueId": ad, "nickname": ad, "comment": g.get("soru", "")}, test=True)
+        return web.json_response({"sonuc": sonuc})
 
     async def api_olay(self, istek):
         g = await istek.json()
@@ -411,6 +560,13 @@ class Kontrol:
             ev.set()
         await self.oyuna({"tip": "sustur"})
         self.yaz("⏹ Susturuldu, kuyruk temizlendi", "uyari")
+        return web.json_response({"tamam": True})
+
+    async def api_ofke_sifirla(self, istek):
+        self.ofke = 0
+        self.cesurlar.clear()
+        await self.oyuna(self.ofke_durumu())
+        self.yaz("Öfke barı ve 'gecenin en cesuru' sıfırlandı")
         return web.json_response({"tamam": True})
 
     async def api_hafiza_sil(self, istek):
@@ -451,9 +607,11 @@ class Kontrol:
             web.post("/api/ayarlar", self.api_ayarlar_yaz),
             web.post("/api/test_hediye", self.api_test_hediye),
             web.post("/api/olay", self.api_olay),
+            web.post("/api/test_soru", self.api_test_soru),
             web.post("/api/konus", self.api_konus),
             web.post("/api/sustur", self.api_sustur),
             web.post("/api/hafiza_sil", self.api_hafiza_sil),
+            web.post("/api/ofke_sifirla", self.api_ofke_sifirla),
             web.post("/api/ses_dene", self.api_ses_dene),
             web.get("/ses/{ad}", self.ses_dosyasi),
         ])

@@ -78,7 +78,13 @@ VARSAYILAN = {
     "sessizlik_saniye": 45,
     "kuyruk_siniri": 6,
     "bilinmeyen_hediye_elmasla": True,
-    "takipcilere_tesekkur": False,
+    "takipcilere_tesekkur": True,
+    "sorular_acik": True,
+    "soru_bekleme_saniye": 60,
+    "begeni_esigi": 200,
+    "seans_dakika": 15,
+    "ofke_hedefi": 1000,
+    "dua_acik": True,
     "kurallar": [
         {"hediye": "Rose|Gül", "adet": 1, "olay": "mum_titret"},
         {"hediye": "Rose|Gül", "adet": 5, "olay": "tahta_hareket"},
@@ -145,7 +151,7 @@ def temizle(gelen: dict, eski: dict) -> dict:
             yeni[k] = bool(v)
         elif isinstance(VARSAYILAN[k], int):
             try:
-                yeni[k] = max(5 if k == "sessizlik_saniye" else 1, int(v))
+                yeni[k] = max({"sessizlik_saniye": 5, "soru_bekleme_saniye": 5, "begeni_esigi": 0, "seans_dakika": 3, "ofke_hedefi": 10}.get(k, 1), int(v))
             except (TypeError, ValueError):
                 pass
         else:
