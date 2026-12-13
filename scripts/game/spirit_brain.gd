@@ -318,21 +318,109 @@ static func is_yes_no(text: String) -> bool:
 			return t.ends_with("?")
 
 
+const TopicAnswers = preload("res://scripts/data/topic_answers.gd")
+
+const _FOLD := {"ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u"}
+
+
+## Türkçe metni karaktersiz, noktalamasız hale getirir: "Futbolcu olacak MIYIM?" -> "futbolcu olacak miyim"
+static func fold_tr(text: String) -> String:
+	var t := text.strip_edges().replace("İ", "i").replace("I", "ı").to_lower()
+	var out := ""
+	for ch in t:
+		var c: String = _FOLD.get(ch, ch)
+		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
+			out += c
+		else:
+			out += " "
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	return out.strip_edges()
+
+
+## Yazılan soruyu hazır konulardan birine eşler (kelime başında arar, eklere bakmaz).
+static func match_topic(text: String) -> Dictionary:
+	var t := " " + fold_tr(text) + " "
+	for topic in TopicAnswers.TOPICS:
+		for kw in topic["kelimeler"]:
+			if t.contains(" " + str(kw)):
+				return topic
+	return {}
+
+
+## Eski anahtar kelimeleri de Türkçe karaktersiz yazılmış sorularla eşler.
+static func classify_folded(text: String) -> String:
+	var t := " " + fold_tr(text) + " "
+	for kw in SpiritContent.KEYWORDS["tr"]:
+		var ok := true
+		for word in kw["kelimeler"]:
+			var f := fold_tr(str(word))
+			# "öl" -> "ol" gibi kısalıp anlamı değişen kökler atlanır ("olacak" ölüm sorusu sanılmasın)
+			if f != str(word) and f.length() < 4:
+				ok = false
+				break
+			if not t.contains(f):
+				ok = false
+				break
+		if ok:
+			return kw["id"]
+	return ""
+
+
+func _ask_topic(topic: Dictionary) -> Dictionary:
+	var key := "konu:" + str(topic["id"])
+	if key == _last_key:
+		_streak += 1
+	else:
+		_streak = 0
+	_last_key = key
+	var asked_before := SpiritMemory.asked_before_session(id, key) > 0 or int(_session_counts.get(key, 0)) > 0
+	_session_counts[key] = int(_session_counts.get(key, 0)) + 1
+	SpiritMemory.note_asked(id, key)
+	if _streak >= 2:
+		return _result(fill(pick("tekrar")), "red", 0.9)
+	# ara sıra ruh oyun oynar (ama çoğunlukla cevap verir)
+	if not asked_before and randf() < 0.12:
+		var m := ["kacamak", "sasirt"].pick_random() as String
+		var l := fill(pick(m))
+		if not l.is_empty():
+			return _result(l, m, korku() * 0.5)
+	var stored: Variant = SpiritMemory.get_value(id, key)
+	var v: String = stored if stored != null else _yes_no()
+	SpiritMemory.set_value(id, key, v)
+	var slug := {"EVET": "evet", "HAYIR": "hayir"}.get(v, "belki") as String
+	var line := {"yaz": Loc.board()["evet"] if v == "EVET" else (Loc.board()["hayir"] if v == "HAYIR" else "BELKİ"),
+		"soz": str(topic.get(v, "")), "ses": "voice/tr/konu_%s_%s_%s" % [topic["id"], slug, id]}
+	var res := _result(line, "dogrudan", korku() * 0.35)
+	if asked_before:
+		res["mode"] = "hatirla"
+		res["prefix"] = fill(pick("hatirla"))
+	return res
+
+
 func ask_custom(text: String) -> Dictionary:
+	if Loc.lang == "tr":
+		var topic := match_topic(text)
+		if not topic.is_empty():
+			return _ask_topic(topic)
 	var qid := classify(text)
+	if qid == "" and Loc.lang == "tr":
+		qid = classify_folded(text)
 	if qid != "":
 		return ask(qid)
-	if is_yes_no(text):
-		var key := "ozel:" + normalize(text).sha1_text().substr(0, 10)
+	var long_enough := normalize(text).replace(" ", "").length() >= 4
+	if is_yes_no(text) or (Loc.lang == "tr" and long_enough) or (long_enough and text.contains("?")):
+		var key := "ozel:" + fold_tr(text).sha1_text().substr(0, 10)
 		# kendi soruları "sırlar" havuzundan yanıtlanır, cevap hafızada saklanır
 		var fake := {"id": key, "kat": "sir", "tur": "evethayir"}
+		var before := SpiritMemory.asked_before_session(id, key) > 0
 		_session_counts[key] = int(_session_counts.get(key, 0)) + 1
 		SpiritMemory.note_asked(id, key)
 		var mode := _choose_mode()
-		if mode in ["kacamak", "red", "sasirt"]:
+		if mode in ["kacamak", "sasirt"] and randf() < 0.5:
 			return _result(fill(pick(mode)), mode, korku() * 0.5)
 		var res := _direct("evethayir", fake["kat"], key)
-		if SpiritMemory.asked_before_session(id, key) > 0:
+		if before:
 			res["mode"] = "hatirla"
 			res["prefix"] = fill(pick("hatirla"))
 		return res

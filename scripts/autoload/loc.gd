@@ -115,7 +115,7 @@ const UI := {
 	"custom_info": {"tr": "Aklındaki soruyu yaz. Ruh anlarsa cevap verir.", "en": "Type your question. If the spirit understands, it will answer.",
 		"es": "Escribe tu pregunta. Si el espíritu la entiende, responderá.", "pt": "Escreva sua pergunta. Se o espírito entender, vai responder.",
 		"id": "Tulis pertanyaanmu. Jika arwah mengerti, dia akan menjawab."},
-	"custom_ph": {"tr": "Örn: Bu yıl taşınacak mıyım?", "en": "E.g. Will I move this year?", "es": "Ej: ¿Me mudaré este año?", "pt": "Ex: Vou me mudar este ano?", "id": "Contoh: Apakah aku pindah tahun ini?"},
+	"custom_ph": {"tr": "Örn: Futbolcu olacak mıyım?", "en": "E.g. Will I move this year?", "es": "Ej: ¿Me mudaré este año?", "pt": "Ex: Vou me mudar este ano?", "id": "Contoh: Apakah aku pindah tahun ini?"},
 	"ask_btn": {"tr": "SOR", "en": "ASK", "es": "PREGUNTAR", "pt": "PERGUNTAR", "id": "TANYA"},
 	"farewell_btn": {"tr": "VEDA ET", "en": "SAY GOODBYE", "es": "DESPEDIRSE", "pt": "DESPEDIR-SE", "id": "PAMIT"},
 	"cancel": {"tr": "VAZGEÇ", "en": "CANCEL", "es": "CANCELAR", "pt": "CANCELAR", "id": "BATAL"},
